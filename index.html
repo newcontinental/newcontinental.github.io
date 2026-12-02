@@ -11,7 +11,7 @@
   html, body { margin: 0; height: 100%; background: #f4f5f2; overflow: hidden; font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; }
   #vs { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #f4f5f2; }
   .top { background: #1d5e2a; color: #fff; padding: 20px 18px 16px; font-size: 19px; font-weight: 700; }
-  .bk { position: fixed; left: 12px; right: 12px; bottom: 96px; z-index: 9; background: #1d5e2a; color: #fff; border-radius: 14px; padding: 14px 16px; font-size: 15.5px; font-weight: 700; line-height: 1.5; text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,.25); display: none; }
+  #keep { position: fixed; left: 12px; right: 12px; bottom: 96px; z-index: 9; background: #1d5e2a; color: #fff; border-radius: 14px; padding: 14px 16px; font-size: 16px; line-height: 1.5; text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,.25); display: none; }
   .msg { margin: 30px 16px; background: #fff; border-radius: 14px; padding: 26px 18px; text-align: center; font-size: 15px; line-height: 1.6; border: 1px solid #e3e2dd; color: #333; }
 </style>
 </head>
@@ -34,22 +34,25 @@ if (!k) {
   f.onload = function () { document.getElementById('wait').style.display = 'none'; };
   document.body.appendChild(f);
 }
-var pass = false, armed = false, bkT = 0;
-function arm() { if (armed) return; try { history.pushState({ sdrPass: 1 }, '', location.pathname); armed = true; } catch (e) {} }
+var guard = false, armed = false, keepT = 0;
+function keepNote() {
+  var n = document.getElementById('keep');
+  if (!n) { n = document.createElement('div'); n.id = 'keep'; n.innerHTML = '출입증 화면입니다.<br>상·하차가 끝나면 <b>[나갈 때 · 퇴장]</b>을 눌러 주세요.'; document.body.appendChild(n); }
+  n.style.display = 'block'; clearTimeout(keepT); keepT = setTimeout(function () { n.style.display = 'none'; }, 4000);
+}
 window.addEventListener('message', function (e) {
-  var o = String(e.origin || '');
-  if (!/\.googleusercontent\.com$/.test(o) && o !== 'https://script.google.com') return;
-  var t = e.data && e.data.sdrVisit;
-  if (t === 'pass') { pass = true; arm(); }
-  else if (t === 'off') { pass = false; }
+  var d = e.data, host = '';
+  try { host = new URL(e.origin).hostname; } catch (x) { return; }
+  if (!d || !d.sdrVisit || !(/\.googleusercontent\.com$/.test(host) || host === 'script.google.com')) return;
+  if (d.sdrVisit === 'pass') {
+    guard = true;
+    if (!armed) { armed = true; try { history.pushState({ sdrKeep: 1 }, '', location.href); } catch (x) {} }
+  } else if (d.sdrVisit === 'free') guard = false;
 });
 window.addEventListener('popstate', function () {
-  armed = false;
-  if (!pass) { history.back(); return; }
-  var b = document.getElementById('bk');
-  if (!b) { b = document.createElement('div'); b.id = 'bk'; b.className = 'bk'; b.innerHTML = '출입증 화면입니다.<br>상·하차가 끝나면 [퇴장]을 눌러 주세요.'; document.body.appendChild(b); }
-  b.style.display = 'block'; clearTimeout(bkT); bkT = setTimeout(function () { b.style.display = 'none'; }, 4000);
-  arm();
+  if (!guard) { armed = false; return; }
+  try { history.pushState({ sdrKeep: 1 }, '', location.href); } catch (x) {}
+  keepNote();
 });
 </script>
 </body>
